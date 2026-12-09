@@ -135,3 +135,22 @@ test_that("a reported run can be repeated from parameters.json", {
   expect_identical(atdc(big, vertices = params$estimator$vertex_rows)$labels, model$labels)
   unlink(out, recursive = TRUE)
 })
+
+test_that("the examples of README.md run as written", {
+  readme <- test_path("..", "..", "README.md")
+  skip_if_not(file.exists(readme))
+  text <- paste(readLines(readme), collapse = "\n")
+  blocks <- regmatches(text, gregexpr("(?s)```r\n.*?```", text, perl = TRUE))[[1]]
+  blocks <- blocks[!grepl("install_github|^```r\natdc\\(\n", blocks)]
+  expect_gte(length(blocks), 3L)
+  dir <- withr::local_tempdir()
+  withr::local_dir(dir)
+  env <- new.env()
+  with_device(for (b in blocks) {
+    code <- sub("^```r\n", "", sub("```$", "", b))
+    quiet(eval(parse(text = code), envir = env))
+  })
+  expect_identical(env$fit$n_clusters, 5L)
+  expect_identical(env$reduced$n_clusters, 5L)
+  expect_true(file.exists(file.path(dir, "atdc_report", "report.html")))
+})

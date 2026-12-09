@@ -229,8 +229,11 @@ plot_clusters <- function(fit, embedding = NULL, threshold = NULL, n_clusters = 
   sizes <- tabulate(labels, nbins = k)
   old <- graphics::par(mar = c(5, 4.2, 2.2, 1))
   on.exit(graphics::par(old))
+  xr <- range(dc$xy[rows, 1L])
+  if (k <= 12L) xr[2L] <- xr[2L] + 0.3 * diff(xr)            # room for the legend beside the points
   graphics::plot(dc$xy[rows, , drop = FALSE], col = grDevices::adjustcolor(cluster_color(labels[rows]), 0.6),
-                 pch = 16L, cex = 0.4, bty = "l", las = 1L, xlab = "", ylab = dc$names[2L], cex.lab = 0.8)
+                 pch = 16L, cex = 0.4, bty = "l", las = 1L, xlab = "", ylab = dc$names[2L], cex.lab = 0.8,
+                 xlim = xr)
   graphics::title(main = sprintf("%d cluster(s) at threshold %s", k, fmt_value(tau)), adj = 0, cex.main = 1,
                   font.main = 1)
   graphics::mtext(dc$names[1L], side = 1L, line = 2.2, cex = 0.8)

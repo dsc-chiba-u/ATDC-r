@@ -1,0 +1,126 @@
+---
+title: "Quick start"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Quick start}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from guide/quickstart.md by tools/render_guide.R. Edit the source, not this file. -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.4, fig.height = 4.4, dpi = 96,
+                      out.width = "100%")
+options(width = 100)
+```
+
+ATDC estimates the density cluster tree of a table of numbers and lets you
+read it: which density peaks exist, how prominent each one is, at which pass
+two groups join, and how the partition changes with the threshold. This page
+runs a complete analysis on the example data shipped with the package (3 000
+rows, 2 columns, five groups).
+
+## Fit
+
+```{r}
+library(atdc)
+
+x <- load_example()
+fit <- atdc(x, seed = 0)
+fit$n_clusters
+fit$labels[1:10]
+```
+
+`atdc()` needs a numeric matrix (or a data frame with numeric columns) with
+at least 20 rows and no missing values. Clusters are numbered from 1 by
+decreasing height of their density peak.
+Nothing is rescaled and no dimension is reduced unless you ask for it.
+
+## Look at the tree
+
+```{r}
+plot_tree(fit)
+```
+
+Every vertical line is a density peak; its top is the (log) density at the
+peak. The horizontal connector is the pass at which the peak joins a higher
+one. Here clusters 3 and 4 join cluster 1 at shallow passes, cluster 5 joins
+cluster 2, and the two groups join each other at the lowest pass: the data
+have two levels of structure.
+
+```{r}
+plot_path(fit)
+```
+
+The prominence path shows the number of clusters for every threshold. Five
+clusters hold over a wide range around the default threshold, the noise
+floor; the next flat stretch is the coarser partition into two groups.
+
+```{r, fig.width = 5.6, fig.height = 5}
+plot_clusters(fit)
+```
+
+## The numbers behind the figures
+
+```{r}
+cols <- c("peak", "row", "height", "saddle", "prominence", "parent", "cluster", "size_rows")
+print(head(fit$peaks[, cols], 6), digits = 4, row.names = FALSE)
+```
+
+One row per density peak, by decreasing prominence. `prominence` is the
+difference between the log-density at the peak and at its pass, i.e. the
+logarithm of a density ratio; `parent` is the peak it joins. Peaks below the
+threshold (from the sixth row on) are sampling noise and belong to the
+cluster of a neighbour.
+
+## Change the granularity
+
+The tree is estimated once. Other partitions are read from it without
+fitting again.
+
+```{r}
+coarse <- get_labels(fit, n_clusters = 2)
+table(coarse)
+cut_table(fit)
+```
+
+`cut_table` has one row per cluster of the reported partition and one column
+per coarser partition: reading across a row shows which clusters are united
+when the threshold is raised.
+
+## Summary and report
+
+```{r}
+summary(fit)
+```
+
+```{r, eval = FALSE}
+report(fit, "atdc_report")
+```
+
+The report directory contains `report.html` and `report.md` (summary,
+figures, a Methods paragraph), the tables as CSV files, the figures as PNG
+files and `parameters.json`, which holds everything needed to repeat the fit,
+including the rows that were used as vertices. The files have the same names
+and columns in R and in Python.
+
+## New rows and reproducibility
+
+```{r}
+predict(fit, rbind(c(0, 0), c(7.8, 4.3)))
+```
+
+`predict()` gives a new row the cluster of its nearest vertex; the tree is
+not estimated again. `seed` fixes the draw of the vertices; with `seed =
+NULL` one integer is drawn from the session generator (so `set.seed()` works
+as usual) and recorded in `fit$seed`. R and Python do not share a random
+number generator: to obtain the same fit in Python, pass the vertex rows
+(`fit$vertex_indices - 1`) as `vertices`.
+
+## Next
+
+* [Reading the merge tree and the prominence path](reading-the-tree.html)
+* [High-dimensional data](high-dimension.html): the dimension diagnostic, the
+  reference threshold, principal components
+* [When to use ATDC, and when not](when-to-use.html)

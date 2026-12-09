@@ -1,0 +1,11 @@
+bibentry(
+  bibtype = "Manual",
+  title = "atdc: A Toolkit for Density Clustering",
+  author = person("Koki", "Tsuyuzaki"),
+  year = "2026",
+  note = sprintf("R package version %s", meta$Version),
+  url = "https://github.com/dsc-chiba-u/ATDC-r",
+  textVersion = paste0("Tsuyuzaki K (2026). atdc: A Toolkit for Density Clustering. R package version ",
+                       meta$Version, ". https://github.com/dsc-chiba-u/ATDC-r"),
+  header = "To cite atdc in publications, please use (a software paper is in preparation):"
+)

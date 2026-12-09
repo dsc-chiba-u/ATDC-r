@@ -1,0 +1,46 @@
+url: https://dsc-chiba-u.github.io/ATDC-r/
+template:
+  bootstrap: 5
+destination: pkgdown_site
+
+articles:
+- title: Guide
+  navbar: ~
+  contents:
+  - atdc
+  - reading-the-tree
+  - high-dimension
+  - when-to-use
+  - r-python
+
+reference:
+- title: Estimator
+  contents:
+  - atdc
+  - predict.atdc
+  - summary.atdc
+- title: Partitions and tables
+  contents:
+  - get_labels
+- title: Thresholds and diagnostics
+  contents:
+  - reference_floor
+  - default_n_neighbors
+  - intrinsic_dimension
+  - stability_path
+  - compare_labels
+- title: Principal component step
+  contents:
+  - pca_select
+  - parallel_analysis
+  - minka_log_evidence
+- title: Figures and report
+  contents:
+  - plot_tree
+  - report
+  - parameters
+- title: Low-level entry points and data
+  contents:
+  - merge_tree
+  - load_example
+  - spec_version

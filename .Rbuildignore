@@ -13,3 +13,5 @@
 ^\.gitignore$
 ^.*\.tar\.gz$
 ^.*\.Rcheck$
+^guide$
+^pkgdown_site$
