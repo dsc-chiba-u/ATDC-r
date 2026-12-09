@@ -1,0 +1,42 @@
+Package: atdc
+Title: A Toolkit for Density Clustering
+Version: 0.9.0
+Authors@R:
+    person(given = "Koki",
+           family = "Tsuyuzaki",
+           role = c("aut", "cre"),
+           email = "k.t.the-answer@hotmail.co.jp")
+Description: Estimates the density cluster tree of a data set from a uniform
+    subsample and provides the tools to read it: the merge tree of the density
+    peaks, the prominence path (number of clusters against the prominence
+    threshold), thresholds calibrated against a Gaussian reference, an
+    intrinsic-dimension diagnostic, an optional principal component step
+    (parallel analysis, evidence of probabilistic principal component
+    analysis, or a number given by the analyst), stability under resampling,
+    static figures and a report. The tree and the partition rule are those of
+    'ToMATo' (Chazal, Guibas, Oudot and Skraba, 2013, <doi:10.1145/2535927>);
+    the density of a subsample is computed against all rows as in 'DBSCAN++'
+    (Jang and Jiang, 2019). A 'Python' package implements the same
+    specification and gives the same results.
+License: MIT + file LICENSE
+URL: https://github.com/dsc-chiba-u/ATDC-r
+BugReports: https://github.com/dsc-chiba-u/ATDC-r/issues
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.1)
+Imports:
+    graphics,
+    grDevices,
+    jsonlite,
+    RANN,
+    stats,
+    utils,
+    withr
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.0
