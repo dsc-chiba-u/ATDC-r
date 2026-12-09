@@ -4,10 +4,18 @@
 # search is not offered: only m queries are made, so an index on all n rows
 # costs more than the exact queries it would replace.
 
-KD_MAX_DIM <- 15L        # RANN is faster than matrix products up to about this many columns
 BLOCK <- 8e6             # work arrays of the matrix search stay below this many elements
 
-use_tree <- function(p, algorithm) algorithm == "kd_tree" || (algorithm == "auto" && p <= KD_MAX_DIM)
+# Which exact search is the faster one (measured; the result is the same).
+# step = "density": a few thousand queries among all n rows; the k-d tree (RANN)
+# wins up to 8 columns, and up to 12 for large tables, where the matrix search
+# grows with n and the tree hardly does. step = "assign": every row against the
+# vertices (and the vertex graph); a k-d tree on the vertices wins up to 10 columns.
+use_tree <- function(p, algorithm, n = 0, step = "density") {
+  if (algorithm != "auto") return(algorithm == "kd_tree")
+  if (step == "density") return(p <= 8L || (p <= 12L && n >= 1e5))
+  p <= 10L
+}
 
 # Drop the query's own row from a (k + 1)-neighbour result. If it is not
 # among the k + 1 (more than k exact duplicates precede it) the last entry
@@ -53,7 +61,7 @@ brute_knn <- function(Q, X, k, own = NULL, with_index = FALSE) {
 # Sorted distances from the rows `rows` of F to their k nearest OTHER rows.
 knn_other_rows <- function(F, rows, k, algorithm = "auto") {
   Q <- F[rows, , drop = FALSE]
-  if (use_tree(ncol(F), algorithm)) {
+  if (use_tree(ncol(F), algorithm, nrow(F), "density")) {
     nn <- RANN::nn2(F, Q, k = k + 1L)
     return(drop_self(nn$nn.idx, nn$nn.dists, rows))
   }
@@ -64,7 +72,7 @@ knn_other_rows <- function(F, rows, k, algorithm = "auto") {
 knn_graph_edges <- function(V, k, algorithm = "auto") {
   m <- nrow(V)
   k <- min(as.integer(k), m - 1L)
-  if (use_tree(ncol(V), algorithm)) {
+  if (use_tree(ncol(V), algorithm, m, "assign")) {
     nn <- RANN::nn2(V, V, k = k + 1L)
     ind <- drop_self(nn$nn.idx, nn$nn.idx, seq_len(m))
   } else {
@@ -86,7 +94,7 @@ unique_edges <- function(src, dst, m) {
 
 # Index of the nearest row of V for every row of F.
 nearest_vertex <- function(F, V, algorithm = "auto") {
-  if (use_tree(ncol(V), algorithm)) return(as.integer(RANN::nn2(V, F, k = 1L)$nn.idx[, 1L]))
+  if (use_tree(ncol(V), algorithm, nrow(F), "assign")) return(as.integer(RANN::nn2(V, F, k = 1L)$nn.idx[, 1L]))
   n <- nrow(F)
   Va <- cbind(V, -0.5 * rowSums(V^2))
   step <- max(1L, as.integer(BLOCK %/% nrow(V)))
