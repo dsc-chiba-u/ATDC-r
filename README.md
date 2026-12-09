@@ -101,6 +101,7 @@ The result is a list of class `"atdc"`: `labels`, `n_clusters`, `threshold`,
 
 Vignettes (`browseVignettes("atdc")`):
 
+* Installation — `vignette("install", package = "atdc")`
 * Quick start — `vignette("atdc")`
 * Reading the merge tree and the prominence path —
   `vignette("reading-the-tree", package = "atdc")`

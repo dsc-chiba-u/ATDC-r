@@ -1,0 +1,66 @@
+---
+title: "Installation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Installation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from guide/install.md by tools/render_guide.R. Edit the source, not this file. -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.4, fig.height = 4.4, dpi = 96,
+                      out.width = "100%")
+options(width = 100)
+```
+
+## Requirements
+
+R 4.1 or later on Linux, macOS or Windows. The package has no compiled code.
+Imported packages (installed automatically): RANN, jsonlite, withr. Python
+is not needed.
+
+## Install
+
+Until the first release is on CRAN, install from GitHub:
+
+```sh
+Rscript -e 'install.packages("remotes"); remotes::install_github("dsc-chiba-u/ATDC-r")'
+```
+
+After the release:
+
+```sh
+Rscript -e 'install.packages("atdc")'
+```
+
+For development, clone the repository and use the usual tools
+(`R CMD build`, `R CMD check`, or `devtools::check()`); the vignettes need
+knitr and rmarkdown.
+
+## Check the installation
+
+```{r}
+library(atdc)
+
+cat(as.character(packageVersion("atdc")), "specification", spec_version(), "\n")
+fit <- atdc(load_example(), seed = 0)
+fit$n_clusters
+```
+
+The example data have five groups; both packages report five clusters.
+
+## Using R and Python together
+
+The two packages are independent: install either, or both. They implement
+the same specification, and a fit made in one language can be repeated in
+the other by passing its vertex rows; see
+[R and Python side by side](r-python.html).
+
+## Threads
+
+ATDC itself is single-threaded. The linear algebra library behind NumPy or R
+(BLAS) may use several threads for the matrix products of the neighbour
+search in many columns; the usual environment variables
+(`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`) control that.

@@ -8,6 +8,7 @@ articles:
   navbar: ~
   contents:
   - atdc
+  - install
   - reading-the-tree
   - high-dimension
   - when-to-use
