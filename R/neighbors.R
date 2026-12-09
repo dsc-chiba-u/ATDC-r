@@ -1,0 +1,99 @@
+# Exact nearest-neighbour searches (specification, sections 6.1, 7 and 9.1).
+# Two exact back-ends: a k-d tree (RANN) for few columns and blocked matrix
+# products otherwise; both return the same neighbours up to ties. Approximate
+# search is not offered: only m queries are made, so an index on all n rows
+# costs more than the exact queries it would replace.
+
+KD_MAX_DIM <- 15L        # RANN is faster than matrix products up to about this many columns
+BLOCK <- 8e6             # work arrays of the matrix search stay below this many elements
+
+use_tree <- function(p, algorithm) algorithm == "kd_tree" || (algorithm == "auto" && p <= KD_MAX_DIM)
+
+# Drop the query's own row from a (k + 1)-neighbour result. If it is not
+# among the k + 1 (more than k exact duplicates precede it) the last entry
+# is dropped: all kept distances are then 0.
+drop_self <- function(idx, values, own) {
+  m <- nrow(idx)
+  k1 <- ncol(idx)
+  hit <- idx == own
+  hit[rowSums(hit) == 0L, k1] <- TRUE
+  first <- max.col(hit, ties.method = "first")
+  keep <- matrix(TRUE, m, k1)
+  keep[cbind(seq_len(m), first)] <- FALSE
+  matrix(t(values)[t(keep)], nrow = m, byrow = TRUE)
+}
+
+# For every query (a row `rows[i]` of X when `rows` is given): indices of the
+# k nearest rows of X by the expanded squared distance, the query's own row
+# excluded; then the distances from coordinate differences, sorted.
+brute_knn <- function(Q, X, k, own = NULL, with_index = FALSE) {
+  n <- nrow(X)
+  m <- nrow(Q)
+  Xa <- cbind(X, rowSums(X^2))
+  step <- max(1L, as.integer(BLOCK %/% n))
+  dist <- matrix(0, m, k)
+  index <- if (with_index) matrix(0L, m, k) else NULL
+  for (s in seq(1L, m, by = step)) {
+    cols <- s:min(m, s + step - 1L)
+    q <- Q[cols, , drop = FALSE]
+    d2 <- tcrossprod(Xa, cbind(-2 * q, 1))             # n x block: |x|^2 - 2 x.q
+    if (!is.null(own)) d2[cbind(own[cols], seq_along(cols))] <- Inf
+    for (j in seq_along(cols)) {
+      v <- d2[, j]
+      nb <- if (k < n) which(v <= sort.int(v, partial = k)[k]) else which(is.finite(v))
+      d <- sqrt(rowSums((X[nb, , drop = FALSE] - rep(q[j, ], each = length(nb)))^2))
+      o <- order(d, nb)[seq_len(k)]
+      dist[cols[j], ] <- d[o]
+      if (with_index) index[cols[j], ] <- nb[o]
+    }
+  }
+  list(dist = dist, index = index)
+}
+
+# Sorted distances from the rows `rows` of F to their k nearest OTHER rows.
+knn_other_rows <- function(F, rows, k, algorithm = "auto") {
+  Q <- F[rows, , drop = FALSE]
+  if (use_tree(ncol(F), algorithm)) {
+    nn <- RANN::nn2(F, Q, k = k + 1L)
+    return(drop_self(nn$nn.idx, nn$nn.dists, rows))
+  }
+  brute_knn(Q, F, k, own = rows)$dist
+}
+
+# Undirected edges {u, v}: v among the k nearest other vertices of u, or u among those of v.
+knn_graph_edges <- function(V, k, algorithm = "auto") {
+  m <- nrow(V)
+  k <- min(as.integer(k), m - 1L)
+  if (use_tree(ncol(V), algorithm)) {
+    nn <- RANN::nn2(V, V, k = k + 1L)
+    ind <- drop_self(nn$nn.idx, nn$nn.idx, seq_len(m))
+  } else {
+    ind <- brute_knn(V, V, k, own = seq_len(m), with_index = TRUE)$index
+  }
+  src <- rep(seq_len(m), k)
+  dst <- as.vector(ind)
+  unique_edges(src, dst, m)
+}
+
+# Undirected edge list without loops and repetitions, sorted by (smaller, larger).
+unique_edges <- function(src, dst, m) {
+  a <- pmin(src, dst)
+  b <- pmax(src, dst)
+  keep <- a != b
+  key <- sort(unique((a[keep] - 1) * m + (b[keep] - 1)))    # exact in doubles for m < 9e7
+  cbind(as.integer(key %/% m) + 1L, as.integer(key %% m) + 1L)
+}
+
+# Index of the nearest row of V for every row of F.
+nearest_vertex <- function(F, V, algorithm = "auto") {
+  if (use_tree(ncol(V), algorithm)) return(as.integer(RANN::nn2(V, F, k = 1L)$nn.idx[, 1L]))
+  n <- nrow(F)
+  Va <- cbind(V, -0.5 * rowSums(V^2))
+  step <- max(1L, as.integer(BLOCK %/% nrow(V)))
+  out <- integer(n)
+  for (s in seq(1L, n, by = step)) {
+    r <- s:min(n, s + step - 1L)
+    out[r] <- max.col(tcrossprod(cbind(F[r, , drop = FALSE], 1), Va), ties.method = "first")
+  }
+  out
+}
