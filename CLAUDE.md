@@ -12,7 +12,8 @@ Research record and benchmarks are in `../ATDC-experiments`, not here.
 - **The specification decides.** A behaviour that the specification does not
   describe is added to the specification first, in both repositories.
 - The following files are **byte-identical** in the two repositories;
-  `tools/check_sync.sh` verifies it.
+  `tools/check_sync.sh
+tools/cross_language.sh PYTHON Rscript                    # same analyses in both languages: report files must be identical` verifies it.
   - `inst/spec/*` ↔ `ATDC-py/src/atdc/spec/*` (specification, `messages.json`)
   - `tests/testthat/conformance/*.json` ↔ `ATDC-py/tests/conformance/*.json`
     (written by `ATDC-py/tools/make_conformance.py`; never edited by hand)
