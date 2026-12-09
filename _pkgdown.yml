@@ -1,4 +1,4 @@
-url: https://dsc-chiba-u.github.io/ATDC-r/
+# The address of the site (url:) is added here and in DESCRIPTION when the site is published.
 template:
   bootstrap: 5
 destination: pkgdown_site
