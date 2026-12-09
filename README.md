@@ -11,7 +11,7 @@ number of clusters in advance, and it says when its result should not be
 trusted. The Python package [ATDC-py](https://github.com/dsc-chiba-u/ATDC-py)
 implements the same specification and returns the same results.
 
-> Status: version 0.9.0, under development; not yet on CRAN.
+> Status: version 0.9.1, under development; not yet on CRAN.
 
 ## Install
 

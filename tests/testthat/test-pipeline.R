@@ -48,3 +48,21 @@ test_that("the two searches agree in higher dimension", {
   expect_identical(a$tree$edges, b$tree$edges)
   expect_identical(a$labels, b$labels)
 })
+
+test_that("the matrix search over blocks of rows finds the nearest rows", {
+  sizes <- list(c(500, 3, 60, 10, 4000), c(500, 12, 500, 100, 20000), c(300, 5, 40, 299, 2000),
+                c(2000, 30, 100, 25, 8e6), c(64, 2, 64, 5, 100))
+  for (size in sizes) {
+    n <- size[1]; d <- size[2]; m <- size[3]; k <- size[4]
+    x <- withr::with_seed(n + d, matrix(stats::rnorm(n * d), n, d))
+    x[n %/% 2 + 0:7, ] <- rep(x[1, ], each = 8)               # exact duplicates of a row
+    rows <- withr::with_seed(1, sort(unique(c(1L, sample.int(n, m - 1L)))))
+    all_pairs <- as.matrix(stats::dist(x))[rows, , drop = FALSE]
+    all_pairs[cbind(seq_along(rows), rows)] <- Inf
+    expected <- t(apply(all_pairs, 1, function(v) sort(v)[seq_len(k)]))
+    found <- brute_knn_rows(x[rows, , drop = FALSE], x, k, rows, block = size[5])
+    expect_lt(max(abs(found - expected)), 1e-9, label = paste(size, collapse = " "))
+    graph <- brute_knn(x[rows, , drop = FALSE], x, k, own = rows, with_index = TRUE)
+    expect_lt(max(abs(graph$dist - expected)), 1e-9, label = paste(size, collapse = " "))
+  }
+})

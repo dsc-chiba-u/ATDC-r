@@ -3,6 +3,13 @@
 # products otherwise; both return the same neighbours up to ties. Approximate
 # search is not offered: only m queries are made, so an index on all n rows
 # costs more than the exact queries it would replace.
+#
+# The matrix search for the densities (brute_knn_rows) reads the rows of the
+# table once, in blocks, and looks only at candidates below a query's current
+# k-th best distance. Taking the queries in blocks instead reads the whole
+# table once per block of queries, and its time grows faster than the number
+# of rows; that form (brute_knn) is kept for the small vertex graph, where
+# the neighbours themselves are needed.
 
 BLOCK <- 8e6             # work arrays of the matrix search stay below this many elements
 
@@ -31,9 +38,10 @@ drop_self <- function(idx, values, own) {
   matrix(t(values)[t(keep)], nrow = m, byrow = TRUE)
 }
 
-# For every query (a row `rows[i]` of X when `rows` is given): indices of the
-# k nearest rows of X by the expanded squared distance, the query's own row
-# excluded; then the distances from coordinate differences, sorted.
+# For every query (row `own[i]` of X): the k nearest other rows of X, nearest
+# first (ties: the smaller row). Candidates are chosen by the expanded squared
+# distance and ordered by the distance from coordinate differences. The
+# queries are taken in blocks, each against all rows of X.
 brute_knn <- function(Q, X, k, own = NULL, with_index = FALSE) {
   n <- nrow(X)
   m <- nrow(Q)
@@ -58,6 +66,67 @@ brute_knn <- function(Q, X, k, own = NULL, with_index = FALSE) {
   list(dist = dist, index = index)
 }
 
+# Sorted distances from every query (row `own[i]` of X) to its k nearest
+# other rows of X; k < nrow(X). The rows of X are taken in blocks. Entries
+# below the query's current k-th best value of |x|^2 - 2 x.q are collected,
+# and when about m * k of them are waiting they are merged into the k kept
+# per query (ties: the smaller row). The blocks start small and double, so
+# that the bound is tight before whole blocks are compared with it. The
+# distances are computed from coordinate differences at the end.
+brute_knn_rows <- function(Q, X, k, own, block = BLOCK) {
+  n <- nrow(X)
+  m <- nrow(Q)
+  Qa <- cbind(-2 * Q, 1)
+  full <- max(k, as.integer(block %/% m))
+  query <- rep(seq_len(m), each = k)
+  best_v <- rep(Inf, m * k)
+  best_i <- integer(m * k)
+  kth <- seq.int(k, m * k, by = k)
+  bound <- rep(Inf, m)
+  wait_q <- wait_i <- wait_v <- list()
+  waiting <- 0
+  s <- 0L
+  size <- k
+  while (s < n) {
+    r <- (s + 1L):min(n, s + size)
+    Xb <- X[r, , drop = FALSE]
+    d2 <- tcrossprod(Qa, cbind(Xb, rowSums(Xb^2)))            # m x block
+    inside <- which(own > s & own <= s + length(r))
+    if (length(inside)) d2[cbind(inside, own[inside] - s)] <- Inf
+    w <- which(d2 < bound)                                    # the bound of a query runs along its row of d2
+    if (length(w)) {
+      j <- length(wait_q) + 1L
+      wait_q[[j]] <- (w - 1L) %% m + 1L
+      wait_i[[j]] <- (w - 1L) %/% m + 1L + s
+      wait_v[[j]] <- d2[w]
+      waiting <- waiting + length(w)
+    }
+    s <- s + length(r)
+    size <- min(full, s)
+    if (waiting > 0 && (waiting >= m * k || s >= n)) {
+      q_all <- c(query, unlist(wait_q))
+      v_all <- c(best_v, unlist(wait_v))
+      i_all <- c(best_i, unlist(wait_i))
+      o <- order(q_all, v_all, i_all)
+      first <- which(!duplicated(q_all[o]))
+      keep <- o[rep(first, each = k) + 0:(k - 1L)]
+      best_v <- v_all[keep]
+      best_i <- i_all[keep]
+      bound <- best_v[kth]
+      wait_q <- wait_i <- wait_v <- list()
+      waiting <- 0
+    }
+  }
+  dist <- numeric(m * k)
+  step <- max(1L, as.integer(block %/% (k * ncol(X))))
+  for (a in seq(1L, m, by = step)) {
+    b <- min(m, a + step - 1L)
+    e <- ((a - 1L) * k + 1L):(b * k)
+    dist[e] <- sqrt(rowSums((X[best_i[e], , drop = FALSE] - Q[query[e], , drop = FALSE])^2))
+  }
+  matrix(dist[order(query, dist)], m, k, byrow = TRUE)
+}
+
 # Sorted distances from the rows `rows` of F to their k nearest OTHER rows.
 knn_other_rows <- function(F, rows, k, algorithm = "auto") {
   Q <- F[rows, , drop = FALSE]
@@ -65,7 +134,7 @@ knn_other_rows <- function(F, rows, k, algorithm = "auto") {
     nn <- RANN::nn2(F, Q, k = k + 1L)
     return(drop_self(nn$nn.idx, nn$nn.dists, rows))
   }
-  brute_knn(Q, F, k, own = rows)$dist
+  brute_knn_rows(Q, F, k, rows)
 }
 
 # Undirected edges {u, v}: v among the k nearest other vertices of u, or u among those of v.

@@ -1,6 +1,6 @@
 Package: atdc
 Title: A Toolkit for Density Clustering
-Version: 0.9.0
+Version: 0.9.1
 Authors@R:
     person(given = "Koki",
            family = "Tsuyuzaki",

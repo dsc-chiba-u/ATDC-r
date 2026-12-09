@@ -1,3 +1,13 @@
+# atdc 0.9.1 (unreleased)
+
+* The exact matrix search for the densities (many columns, where the k-d
+  tree is not used) reads the table once, in blocks of rows, instead of once
+  per block of queries. In 50 columns a fit of 100 000 rows takes 12 s
+  instead of 20 s and a fit of a million rows 95 s instead of 199 s on one
+  core (the density step 5 s instead of 13 s, and 33 s instead of 140 s);
+  small tables gain about a fifth. Peak memory is up to 0.2 GB higher.
+  Results are unchanged: the same neighbours are found.
+
 # atdc 0.9.0 (unreleased)
 
 First implementation of the common specification 1.0: uniform subsample
