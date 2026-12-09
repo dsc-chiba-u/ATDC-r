@@ -7,6 +7,10 @@
   core (the density step 5 s instead of 13 s, and 33 s instead of 140 s);
   small tables gain about a fifth. Peak memory is up to 0.2 GB higher.
   Results are unchanged: the same neighbours are found.
+* A test compares matrix products with sums that do not go through the BLAS,
+  so that a faulty linear algebra library is recognised as such (the BLAS
+  bundled with NumPy 1.23 was found to return wrong products on a recent
+  Intel processor; R uses the BLAS it is linked to).
 
 # atdc 0.9.0 (unreleased)
 

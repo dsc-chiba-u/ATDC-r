@@ -46,6 +46,16 @@ jobs:
           extra-packages: any::rcmdcheck
           needs: check
 
+      - name: Processor and BLAS
+        shell: Rscript {0}
+        run: |
+          cpu <- tryCatch(grep("model name", readLines("/proc/cpuinfo"), value = TRUE)[1], error = function(e) NA,
+                          warning = function(w) NA)
+          cat("processor :", if (is.na(cpu)) Sys.info()[["machine"]] else sub(".*: ", "", cpu), "\n")
+          cat("BLAS      :", extSoftVersion()[["BLAS"]], "\n")
+          cat("LAPACK    :", La_library(), La_version(), "\n")
+          print(sessionInfo())
+
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
