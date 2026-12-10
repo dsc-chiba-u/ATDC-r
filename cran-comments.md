@@ -1,6 +1,12 @@
-## Submission
+## Resubmission
 
-This is a new submission (first release of the package, version 0.9.1).
+This is a resubmission of a new package (first release, version 0.9.1). The first submission did not
+pass the automatic pre-tests.
+
+* NOTE "predict.atdc: no visible global function definition for 'predict'": the call is now
+  `stats::predict()`. 'stats' was already in Imports. This is the only change to the package.
+* "Possibly misspelled words in DESCRIPTION" (Chazal, Guibas, Oudot, Skraba, Jang, Jiang): these are
+  the names of the authors of the two papers cited in the Description.
 
 ## Test environments
 
@@ -21,8 +27,8 @@ This is a new submission (first release of the package, version 0.9.1).
   examples, tests or vignettes. `report()` writes only to the directory given by the user.
 * Functions that take a `seed` evaluate their random draws with `withr::with_seed()`; the state of the
   user's random number generator is restored. Plot functions restore `par()` on exit.
-* The package itself runs on one core. Tests and vignettes take about a minute in total on the
-  platforms above.
+* The package itself runs on one core. In the pre-tests of the first submission the tests took 45 s
+  (Debian) and 115 s (Windows), the vignettes 17 s and 36 s.
 * The methods are existing ones and are cited in the Description (the tree and the partition rule of
   'ToMATo', the subsample density of 'DBSCAN++'); the package does not claim a new method.
 * The file `inst/spec/specification.md` is the specification that this package and the Python package

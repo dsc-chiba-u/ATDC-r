@@ -67,6 +67,17 @@ of the specification's section 18 plus functional tests.
 - Until CRAN has accepted a version, changes that CRAN asks for are made
   within the same version number and the tarball is submitted again; the
   number is raised only after a version has been published.
+- CRAN's automatic pre-test rejects a new submission for any NOTE besides
+  "New submission". The first submission of 0.9.1 was rejected for an
+  unqualified `predict()` inside `predict.atdc` ("no visible global function
+  definition"). Two checks had failed to show it: the local R had no
+  'codetools' (without it `R CMD check` skips the analysis of the code and
+  prints OK), and the workflow passed with the NOTE in its log. Since then
+  'codetools' is part of the R environment and `R-CMD-check.yaml` fails on a
+  NOTE (`error-on: '"note"'`). Functions of 'stats', 'utils', 'graphics' and
+  'grDevices' are always called with their namespace, generics included.
+  Before a tarball is handed over, read the `Status:` line of every platform
+  in the workflow log, not only the colour of the run.
 - A tag `vX.Y.Z` with a GitHub Release is set when CRAN has accepted that
   version (a request for changes would otherwise leave a tag that is not the
   CRAN version). Zenodo archives the release (integration enabled by the

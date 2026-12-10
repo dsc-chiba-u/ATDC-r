@@ -60,3 +60,5 @@ jobs:
         with:
           upload-snapshots: true
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+          # CRAN's pre-test rejects a submission for a NOTE; a run with one must not pass here.
+          error-on: '"note"'

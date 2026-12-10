@@ -491,7 +491,7 @@ predict.atdc <- function(object, newdata, ...) {
     atdc_abort("bad_new_data", d = object$n_features_in, value = ncol(newdata))
   }
   if (!is.null(object$pca)) {
-    newdata <- predict(object$pca, newdata)
+    newdata <- stats::predict(object$pca, newdata)
   } else if (!is.null(object$center)) {
     newdata <- center_matrix(newdata, object$center, object$scale)
   }
