@@ -64,6 +64,9 @@ of the specification's section 18 plus functional tests.
   Links in the README to files outside the source package must be absolute
   URLs (CRAN rejects relative ones); the figures under `man/figures/` are
   the exception.
+- Until CRAN has accepted a version, changes that CRAN asks for are made
+  within the same version number and the tarball is submitted again; the
+  number is raised only after a version has been published.
 - A tag `vX.Y.Z` with a GitHub Release is set when CRAN has accepted that
   version (a request for changes would otherwise leave a tag that is not the
   CRAN version). Zenodo archives the release (integration enabled by the
