@@ -15,3 +15,6 @@
 ^.*\.Rcheck$
 ^guide$
 ^pkgdown_site$
+^Dockerfile$
+^\.dockerignore$
+^docker$

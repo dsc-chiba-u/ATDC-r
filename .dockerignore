@@ -1,0 +1,45 @@
+# Only what `remotes::install_local()` needs reaches the image: DESCRIPTION,
+# NAMESPACE, LICENSE, NEWS.md, R/, man/, tests/, vignettes/ (not built),
+# inst/ and the smoke test.
+
+# Git / CI / editor
+.git/
+.github/
+.gitignore
+.gitattributes
+*.Rproj
+.Rproj.user/
+.vscode/
+.idea/
+
+# Project files that are not part of the package
+guide/
+tools/
+docs/
+pkgdown_site/
+_pkgdown.yml
+CLAUDE.md
+README.md
+LICENSE.md
+CITATION.cff
+cran-comments.md
+
+# R session / build artifacts
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+*.tar.gz
+*.Rcheck/
+inst/doc/
+doc/
+Meta/
+
+# Docker itself
+Dockerfile
+.dockerignore
+
+# OS
+.DS_Store
+*~
+*.swp

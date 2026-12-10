@@ -16,8 +16,8 @@ Description: Estimates the density cluster tree of a data set from a uniform
     static figures and a report. The tree and the partition rule are those of
     'ToMATo' (Chazal, Guibas, Oudot and Skraba, 2013, <doi:10.1145/2535927>);
     the density of a subsample is computed against all rows as in 'DBSCAN++'
-    (Jang and Jiang, 2019). A 'Python' package implements the same
-    specification and gives the same results.
+    (Jang and Jiang, 2019, <doi:10.48550/arXiv.1810.13105>). A 'Python'
+    package implements the same specification and gives the same results.
 License: MIT + file LICENSE
 URL: https://github.com/dsc-chiba-u/ATDC-r
 BugReports: https://github.com/dsc-chiba-u/ATDC-r/issues

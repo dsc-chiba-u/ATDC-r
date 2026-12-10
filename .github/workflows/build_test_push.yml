@@ -1,0 +1,157 @@
+# Builds the Docker image (which installs the package, runs its test suite and
+# a smoke test) and publishes the same build to GHCR and Docker Hub:
+#   ghcr.io/dsc-chiba-u/atdc-r   and   docker.io/koki/atdc-r
+#
+# Policy (the one of dsc-chiba-u/sharedimp-r):
+# - pull requests: build and test only, nothing is pushed;
+# - push to main: push with the tags `latest` and the short commit SHA; a
+#   manual run does the same unless its `publish` input is false (build and
+#   test only). Manual runs on any other ref never publish;
+# - release tags `vX.Y.Z`: push `X.Y.Z`, `X.Y` and the short commit SHA, not
+#   `latest`;
+# - missing Docker Hub secrets fail early with an explicit message;
+# - one build-push-action call tags both registries, so both receive the
+#   identical image digest.
+name: DockerHub/GHCR
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Push the image to GHCR and Docker Hub (false = build and test only)"
+        type: boolean
+        default: true
+
+env:
+  GHCR_IMAGE: ghcr.io/dsc-chiba-u/atdc-r
+  DOCKERHUB_IMAGE: koki/atdc-r
+  DOCKER_METADATA_SHORT_SHA_LENGTH: 7
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-test-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Decide whether this run publishes
+        id: publish
+        shell: bash
+        run: |
+          ref="${{ github.ref }}"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            echo "Pull request: build and test only, no registry push."
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish }}" != "true" ]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            echo "Manual run with publish=false: build and test only, no registry push."
+          elif [ "$ref" != "refs/heads/main" ] && [ "${ref#refs/tags/v}" = "$ref" ]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            echo "Ref $ref is neither main nor a vX.Y.Z tag: build and test only, no registry push."
+          else
+            echo "push=true" >> "$GITHUB_OUTPUT"
+            echo "Push to $ref: the image will be published."
+          fi
+
+      - name: Check Docker Hub credentials
+        if: steps.publish.outputs.push == 'true'
+        shell: bash
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$DOCKER_USERNAME" ] && missing="$missing DOCKER_USERNAME"
+          [ -z "$DOCKER_PASSWORD" ] && missing="$missing DOCKER_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Docker Hub secret(s) not set:$missing. Add them under Settings > Secrets and variables > Actions (repository secrets) so the image can be pushed to ${DOCKERHUB_IMAGE}."
+            exit 1
+          fi
+          echo "Docker Hub credentials present."
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: steps.publish.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        if: steps.publish.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Docker metadata (tags and labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ${{ env.GHCR_IMAGE }}
+            ${{ env.DOCKERHUB_IMAGE }}
+          # - short commit SHA on every build
+          # - `latest` only on pushes to main, compared against the ref
+          #   itself: `{{is_default_branch}}` is also true for a tag that
+          #   points at the tip of main
+          # - semantic version tags when a `vX.Y.Z` tag is pushed; the flavor
+          #   `latest=false` stops metadata-action from adding `latest` to
+          #   them on its own
+          # - `pr-N` for pull requests (built, never pushed)
+          flavor: |
+            latest=false
+          tags: |
+            type=sha,prefix=,format=short
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=ref,event=pr
+          labels: |
+            org.opencontainers.image.title=atdc-r
+            org.opencontainers.image.description=R package atdc: ATDC (A Toolkit for Density Clustering)
+            org.opencontainers.image.licenses=MIT
+
+      # The Dockerfile installs the package, runs its test suite and the smoke
+      # test, so a successful build is already a tested build.
+      - name: Build image (tests and smoke test inside); push to GHCR and Docker Hub when publishing
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: ${{ steps.publish.outputs.push == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify the published image from GHCR
+        if: steps.publish.outputs.push == 'true'
+        shell: bash
+        run: |
+          sha_tag="${GITHUB_SHA::7}"
+          docker pull "${GHCR_IMAGE}:${sha_tag}"
+          docker run --rm "${GHCR_IMAGE}:${sha_tag}" Rscript /opt/atdc/smoke-test.R
+          # A mounted directory is the working directory; a report is written into it.
+          mkdir -p "$RUNNER_TEMP/work"
+          docker run --rm -v "$RUNNER_TEMP/work":/work "${GHCR_IMAGE}:${sha_tag}" \
+            Rscript -e 'library(atdc); report(atdc(load_example(), seed = 0), "atdc_report")'
+          test -s "$RUNNER_TEMP/work/atdc_report/report.html"
+          echo "Published tags:"
+          echo "${{ steps.meta.outputs.tags }}"

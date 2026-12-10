@@ -52,3 +52,26 @@ tools/check_sync.sh
 `neighbors.R`, `density.R`, `pca.R`, `stability.R`, `plots.R`, `report.R`,
 `validate.R`, `messages.R`, `data.R`. `tests/testthat/`: one file per layer
 of the specification's section 18 plus functional tests.
+
+## Release and container image
+
+- The version is in `DESCRIPTION`, `CITATION.cff` and the README. The two
+  packages carry the same version number.
+- CRAN: build with `R CMD build .`, check with `R CMD check --as-cran`, and
+  submit the tarball through <https://cran.r-project.org/submit.html>. The
+  submission is the maintainer's: CRAN sends a confirmation message to the
+  address in `DESCRIPTION`. `cran-comments.md` is the text for the form.
+  Links in the README to files outside the source package must be absolute
+  URLs (CRAN rejects relative ones); the figures under `man/figures/` are
+  the exception.
+- A tag `vX.Y.Z` with a GitHub Release is set when CRAN has accepted that
+  version (a request for changes would otherwise leave a tag that is not the
+  CRAN version). Zenodo archives the release (integration enabled by the
+  owner); the DOI goes into the README badge and `CITATION.cff` afterwards.
+  `CITATION.cff` supplies the metadata of the record: keep it valid.
+- `build_test_push.yml` publishes the image of every push to `main` as
+  `latest` and by short commit SHA to `ghcr.io/dsc-chiba-u/atdc-r` and
+  `koki/atdc-r` (secrets `DOCKER_USERNAME`, `DOCKER_PASSWORD`), and `X.Y.Z`,
+  `X.Y` for a tag; pull requests only build and test. The build runs the
+  test suite and `docker/smoke-test.R` inside the image; the Python image
+  checks the same numbers in its smoke test, so change them together.

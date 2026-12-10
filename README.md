@@ -1,5 +1,12 @@
 # ATDC-r
 
+<!-- badges: start -->
+[![CRAN status](https://www.r-pkg.org/badges/version/atdc)](https://CRAN.R-project.org/package=atdc)
+[![R-CMD-check](https://github.com/dsc-chiba-u/ATDC-r/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dsc-chiba-u/ATDC-r/actions/workflows/R-CMD-check.yaml)
+[![DockerHub/GHCR](https://github.com/dsc-chiba-u/ATDC-r/actions/workflows/build_test_push.yml/badge.svg)](https://github.com/dsc-chiba-u/ATDC-r/actions/workflows/build_test_push.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/dsc-chiba-u/ATDC-r/blob/main/LICENSE.md)
+<!-- badges: end -->
+
 **ATDC (A Toolkit for Density Clustering)** — R package `atdc`.
 
 ATDC estimates the *density cluster tree* of a table of numbers and gives
@@ -11,9 +18,15 @@ number of clusters in advance, and it says when its result should not be
 trusted. The Python package [ATDC-py](https://github.com/dsc-chiba-u/ATDC-py)
 implements the same specification and returns the same results.
 
-> Status: version 0.9.1, under development; not yet on CRAN.
-
 ## Install
+
+```r
+install.packages("atdc")
+```
+
+Version 0.9.1 is the first release. Until it has appeared on CRAN (the badge
+above shows the released version), and for the development version, install
+from GitHub:
 
 ```r
 # install.packages("remotes")
@@ -21,7 +34,34 @@ remotes::install_github("dsc-chiba-u/ATDC-r")
 ```
 
 R 4.1 or later; imports RANN, jsonlite and withr. No compiler and no Python
-are needed.
+are needed. Details: `vignette("install", package = "atdc")`.
+
+### Docker
+
+A container image with R, `atdc` and its dependencies is published to two
+registries (the same image under two names): `ghcr.io/dsc-chiba-u/atdc-r`
+(GitHub Container Registry) and `koki/atdc-r` (Docker Hub). Tags: `latest`
+(the most recent successful build of the `main` branch), the short commit SHA
+of every published build, and `X.Y.Z` and `X.Y` for a release tag `vX.Y.Z`.
+
+```sh
+docker pull ghcr.io/dsc-chiba-u/atdc-r:latest            # or: koki/atdc-r:latest
+
+# processor, linear algebra library, and the example analyses compared with the documented results
+docker run --rm ghcr.io/dsc-chiba-u/atdc-r Rscript /opt/atdc/smoke-test.R
+
+# interactive R
+docker run --rm -it ghcr.io/dsc-chiba-u/atdc-r
+
+# your own script on your own data (the working directory is /work)
+docker run --rm -v "$PWD":/work ghcr.io/dsc-chiba-u/atdc-r Rscript analysis.R
+```
+
+The image is based on `rocker/r-ver` (a pinned R release). Its build installs
+the package, runs the full test suite and the smoke test inside the image,
+and fails if one of them fails. To build it yourself:
+`docker build -t atdc-r .` The Python package has an image of its own,
+`ghcr.io/dsc-chiba-u/atdc-py`, whose smoke test checks the same numbers.
 
 ## Quick start
 
@@ -131,6 +171,11 @@ package: `system.file("spec", "specification.md", package = "atdc")`.
   settings, and loses reliability above an intrinsic dimension of about ten.
   It tells you when that happens. See the vignette "When to use ATDC, and
   when not".
+* **Fast for a density tree, not faster than k-means.** On one core, a
+  million rows took 44 s in ten columns and 95 s in fifty (the Python package:
+  23 s and 47 s); k-means with the number of clusters given needed 3 s and
+  8 s. For 100 000 rows in fifty columns ATDC needed 12 s, ToMATo on all rows
+  22 minutes and HDBSCAN 7 minutes.
 
 ## Development
 
@@ -143,6 +188,9 @@ R CMD build . && R CMD check --as-cran atdc_*.tar.gz
 `guide/`, the specification and the conformance data are shared with
 ATDC-py; `tools/check_sync.sh` verifies that they are identical.
 
+Benchmarks and the record of the measurements quoted here are in a separate
+repository: <https://github.com/dsc-chiba-u/ATDC-experiments>.
+
 ## Citation
 
 A software paper is in preparation. Until it appears, please cite this
@@ -150,4 +198,4 @@ repository (`citation("atdc")`).
 
 ## License
 
-MIT.
+MIT — see [LICENSE.md](https://github.com/dsc-chiba-u/ATDC-r/blob/main/LICENSE.md).

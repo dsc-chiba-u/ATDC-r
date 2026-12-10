@@ -11,6 +11,10 @@
   so that a faulty linear algebra library is recognised as such (the BLAS
   bundled with NumPy 1.23 was found to return wrong products on a recent
   Intel processor; R uses the BLAS it is linked to).
+* Container image (`Dockerfile`, `docker/smoke-test.R`), published to GHCR
+  (`ghcr.io/dsc-chiba-u/atdc-r`) and Docker Hub (`koki/atdc-r`); its build
+  runs the test suite and a smoke test inside the image. Not part of the
+  package on CRAN.
 
 # atdc 0.9.0 (unreleased)
 
